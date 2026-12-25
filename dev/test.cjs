@@ -38,3 +38,18 @@ for(let i=0;i<w*h;i++){
 }
 assert(after>before);
 console.log('OK: contraste, cores, limites, máscaras, rostos, blocos e controles.');
+// A intensidade precisa atuar na região de retrato, inclusive com fundo nítido.
+const soft=test({strength:.65}),strong=test({strength:1.28});
+let low=0,high=0;
+for(let y=122;y<198;y++)for(let x=367;x<443;x++){
+  const i=4*(y*w+x);
+  low+=Math.abs(soft.out[i]-src[i]);
+  high+=Math.abs(strong.out[i]-src[i]);
+}
+assert(high>low*1.15);
+const locked=test({strength:1.28,lockFaces:true});
+for(let y=122;y<198;y++)for(let x=367;x<443;x++){
+  const i=4*(y*w+x);
+  for(let c=0;c<4;c++)assert.equal(locked.out[i+c],src[i+c]);
+}
+console.log('OK: intensidade e proteção do rosto.');
