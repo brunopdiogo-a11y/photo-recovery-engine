@@ -1,0 +1,3 @@
+set -e
+java -jar deps/ecj.jar -17 -proc:none -cp deps/ort.jar -d test src/br/recovery/Engine.java Test.java
+java -Xmx320m -cp deps/ort.jar:test br.recovery.Test "$@"

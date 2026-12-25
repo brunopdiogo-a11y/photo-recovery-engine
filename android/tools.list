@@ -1,0 +1,14 @@
+deps/ecj.jar https://repo.maven.apache.org/maven2/org/eclipse/jdt/ecj/3.39.0/ecj-3.39.0.jar
+deps/ort.aar https://repo.maven.apache.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/1.22.0/onnxruntime-android-1.22.0.aar
+deps/ort.jar https://repo.maven.apache.org/maven2/com/microsoft/onnxruntime/onnxruntime/1.22.0/onnxruntime-1.22.0.jar
+deps/build.zip https://dl.google.com/android/repository/build-tools_r35_linux.zip
+deps/plat.zip https://dl.google.com/android/repository/platform-35_r02.zip
+deps/naf.onnx https://huggingface.co/opencv/deblurring_nafnet/resolve/main/deblurring_nafnet_2025may.onnx
+models/seg.onnx https://huggingface.co/opencv/human_segmentation_pphumanseg/resolve/main/human_segmentation_pphumanseg_2023mar.onnx
+deps/sr.pth https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesr-general-x4v3.pth
+models/face.onnx https://huggingface.co/opencv/face_detection_yunet/resolve/main/face_detection_yunet_2023mar.onnx
+licenses/face.txt https://raw.githubusercontent.com/opencv/opencv_zoo/main/models/face_detection_yunet/LICENSE
+licenses/seg.txt https://raw.githubusercontent.com/opencv/opencv_zoo/main/models/human_segmentation_pphumanseg/LICENSE
+licenses/naf.txt https://raw.githubusercontent.com/opencv/opencv_zoo/main/models/deblurring_nafnet/LICENSE
+licenses/sr.txt https://raw.githubusercontent.com/xinntao/Real-ESRGAN/master/LICENSE
+licenses/ort.txt https://raw.githubusercontent.com/microsoft/onnxruntime/v1.22.0/LICENSE

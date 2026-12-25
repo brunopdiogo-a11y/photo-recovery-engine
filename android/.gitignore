@@ -1,0 +1,13 @@
+deps/
+models/
+licenses/
+private/
+.venv/
+*.apk
+*.idsig
+out.*/
+test/
+*.png
+*.webp
+*.jpg
+*.jks

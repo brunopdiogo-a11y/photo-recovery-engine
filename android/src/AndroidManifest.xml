@@ -1,0 +1,11 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="br.recovery.retratos" android:versionCode="5001" android:versionName="5.0-beta01">
+    <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/>
+    <application android:label="Image Recovery" android:allowBackup="false" android:extractNativeLibs="true" android:largeHeap="true" android:theme="@android:style/Theme.Material.NoActionBar" android:icon="@drawable/icon" android:supportsRtl="true">
+        <activity android:name="br.recovery.Main" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|uiMode">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
