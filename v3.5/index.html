@@ -1,0 +1,237 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101419"><title>Photo Recovery Engine · V3.5 Mobile</title><style>
+:root{color-scheme:dark;--bg:#101419;--panel:#191f27;--line:#303945;--muted:#a8b5c3;--text:#f0f3f6;--accent:#8ed8ca}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,sans-serif}main{max-width:900px;margin:auto;padding:18px 14px 42px}header{display:flex;align-items:center;gap:13px;margin-bottom:18px}.logo{display:grid;place-items:center;width:45px;height:45px;border:1px solid #4b7976;border-radius:13px;color:var(--accent);font-size:23px}h1{font-size:21px;margin:0;letter-spacing:-.6px}h2{font-size:16px;margin:0 0 12px}p{line-height:1.5;margin:8px 0}small,.muted{color:var(--muted);line-height:1.45;font-size:12px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:15px;margin:12px 0}button,.btn,select,input[type=text]{font:inherit;border:1px solid #465364;border-radius:9px;padding:10px 12px;background:#242d38;color:var(--text)}button,.btn{cursor:pointer;font-weight:600}button:disabled{opacity:.4;cursor:default}.primary{background:var(--accent);color:#102522;border-color:var(--accent)}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row>*{min-width:0}.spread{justify-content:space-between}.full{width:100%}.badge{font-size:11px;padding:5px 8px;background:#283542;border-radius:6px;color:#c6ddd9}input[type=range]{width:100%;accent-color:var(--accent);margin:5px 0 8px}input[type=file]{max-width:100%;font-size:13px}label{font-size:13px}details summary{cursor:pointer;font-weight:600}details[open] summary{margin-bottom:12px}#stage{position:relative;display:none;overflow:hidden;border-radius:10px;background:#0c1014;line-height:0;touch-action:pan-y}#stage canvas{width:100%;height:auto;display:block}#stage #overlay{position:absolute;inset:0;touch-action:none;pointer-events:none}#stage.paint #overlay{pointer-events:auto}#stage.paint{touch-action:none}.previewbar{margin-top:9px}#empty{padding:28px 10px;text-align:center;border:1px dashed #495869;border-radius:10px;color:var(--muted)}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid label{display:grid;gap:5px}.stat{font-variant-numeric:tabular-nums}.notice{border-left:3px solid #c9ac78;padding:8px 10px;background:#222831;font-size:12px;line-height:1.5}progress{width:100%;accent-color:var(--accent);height:8px}#log{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;color:var(--muted);max-height:240px;overflow:auto}.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}a{color:var(--accent)}.check{display:flex;align-items:flex-start;gap:8px}.check input{margin-top:4px}#photo{position:absolute;width:1px;height:1px;opacity:0}.sliderhead{display:flex;justify-content:space-between;gap:10px}.sliderhead output{font-variant-numeric:tabular-nums;color:var(--accent)}@media(max-width:420px){.grid{grid-template-columns:1fr}main{padding:12px}.panel{padding:12px}}@media(min-width:750px){.workspace{display:grid;grid-template-columns:1.2fr 1fr;gap:12px;align-items:start}.panel{margin:8px 0}}
+
+.btn[for="photo"]{display:inline-flex;align-items:center;margin:5px 0;min-height:44px}
+.lowmem{margin-top:9px;line-height:1.45;color:#d7dfe7}.lowmem input{margin:2px 0;width:16px;height:16px;flex:none;accent-color:var(--accent)}
+#stage.zoomed,#stage.zoomed #preview{touch-action:none;cursor:grab}
+#viewState{font-size:13px;font-weight:650;color:var(--accent);margin:9px 0 6px}
+#viewState:empty{display:none}
+button[aria-pressed="true"]{color:var(--accent);background:#203939;border-color:#6eb4a9}
+.magnify{margin:10px 0 6px}.magnify button{flex:1;min-height:40px;font-size:13px;padding:6px}
+.magnify button:first-child{flex:1.4}
+.previewbar button{flex:1;min-height:44px}
+.previewbar label{flex-basis:100%;margin-top:3px}
+#wipe{margin:0;min-height:30px}
+.workspace>div,.grid>*{min-width:0}select{max-width:100%;min-width:0;width:100%}
+#preview{cursor:zoom-in}
+#stage{scroll-margin-top:12px}
+#jump{margin:8px 0;color:var(--accent)}
+#viewState{scroll-margin-top:12px}
+</style></head><body><main><header><div class="logo">◉</div><div><h1>Photo Recovery Engine</h1><small>V3.5 Mobile · Definição natural</small></div></header>
+<section class="panel"><div class="row spread"><h2 style="margin:0">Dispositivo</h2><span class="badge" id="gpuState">GPU não testada</span></div><p id="gpuDetail" class="muted">O tratamento padrão usa a CPU em blocos. O teste de GPU é opcional para modelos ONNX locais.</p><button id="gpuTest">Testar GPU do celular</button></section>
+<div class="workspace"><div><section class="panel"><div class="row spread"><h2>Fotografia</h2><span id="dim" class="muted stat">Nenhuma imagem</span></div><label class="btn primary" for="photo">Selecionar fotografia</label><input id="photo" type="file" accept="image/*"><label class="check lowmem"><input type="checkbox" id="lightMode"> Modo leve · até 6 MP para IA ou pouca memória</label><p class="muted" id="diagnosis">Diagnóstico automático de iluminação e contraste.</p><div id="empty">A fotografia aparecerá aqui.<br>Os pixels permanecem no aparelho.</div><div id="viewState" aria-live="polite"></div><div id="stage"><canvas id="preview"></canvas><canvas id="overlay"></canvas></div>
+<div id="tools" hidden>
+<div class="row magnify" aria-label="Ampliação da prévia"><button data-zoom="1" aria-pressed="true">Inteira</button><button data-zoom="2">2×</button><button data-zoom="4">4×</button><button data-zoom="8">8×</button></div>
+<div class="muted" id="zoomHelp"></div>
+</div>
+<div class="row previewbar"><button id="before" disabled>Original</button><button id="after" disabled>Resultado</button><label for="wipe" class="muted">Comparar</label><input style="flex:1;min-width:60px;width:auto" id="wipe" type="range" aria-label="Posição da comparação" min="0" max="100" value="50" disabled></div></section>
+<section class="panel"><h2>Identity Lock · Proteção anatômica</h2><p class="muted">Pinte rostos, cabelo, mãos e pés para impedir nitidez/deconvolução nessas regiões. Pinte o corpo em “Iluminar sujeito” para clarear localmente.</p><div class="row"><button id="paintProtect" disabled>Proteger</button><button id="paintSubject" disabled>Iluminar sujeito</button><button id="paintOff" disabled>Encerrar</button></div><label for="brush">Tamanho do pincel</label><input id="brush" type="range" min="2" max="20" value="6"><div class="row"><button id="undo" disabled>Desfazer</button><button id="clear" disabled>Limpar máscaras</button></div><p id="maskInfo" class="muted">Nenhuma máscara. Use Proteger para evitar reforço de detalhes em áreas sensíveis.</p></section></div>
+<div><section class="panel"><h2>Tratamento adaptativo</h2><div class="grid"><label>Perfil<select id="mode"><option value="auto">Automático</option><option value="day">Diurna</option><option value="night">Noturna</option><option value="backlight">Contraluz / mista</option></select></label><label>Resolução de saída<select id="scale"><option value="1" selected>1× · manter a base</option><option value="2">2× · interpolação</option></select></label></div><p class="muted">O perfil automático avalia a luz. Para clarear só as pessoas, passe o pincel Iluminar sujeito sobre elas.</p><div id="controls"></div><button id="reset">Restaurar ajustes V3.5</button></section>
+<section class="panel"><details><summary>Recuperação neural · experimental</summary><p>NAFNet via ONNX Runtime Web. Modelo baixado da internet; inferência local. O modelo OpenCV usa CPU/WASM por precaução devido a um relato de erro de quantização no WebGPU. Para ONNX local compatível, o modo automático tenta a GPU. A integração ainda não foi validada no seu aparelho.</p><label>Modelo</label><select id="model" class="full"><option value="nafnet">NAFNet OpenCV · ~92 MB</option><option value="local">Arquivo ONNX local</option></select><div id="localBlock" hidden><p class="muted">Somente modelos confiáveis RGB 1×, float32 NCHW [1,3,512,512], entrada e saída 0–1.</p><input type="file" id="modelFile" accept=".onnx"></div><label>Backend</label><select id="backend" class="full"><option value="auto">GPU para ONNX compatível; CPU segura</option><option value="wasm">CPU / WebAssembly</option></select><p><label class="check"><input type="checkbox" id="reviewMasks">Revisei e protegi todas as regiões anatômicas, inclusive pessoas no fundo.</label></p><p class="notice">O NAFNet pode produzir detalhes plausíveis, não necessariamente reais. A saída neural é usada apenas como residual de luminância limitado, fora das máscaras. O motor pode rejeitá-la.</p><button id="loadModel" class="full">Carregar modelo e testar inferência</button><p id="neuralState" class="muted">Modelo não carregado.</p><label class="check"><input id="neuralOn" type="checkbox" disabled>Usar recuperação neural no processamento</label><p class="muted"><a href="https://deblurring.io/demo.html" target="_blank" rel="noopener noreferrer">Teste externo NAFNet</a> · <a href="https://huggingface.co/opencv/deblurring_nafnet" target="_blank" rel="noopener noreferrer">Fonte do modelo</a></p></details></section>
+<section class="panel"><button class="primary full" id="run" disabled>Processar fotografia</button><p id="status" role="status" class="muted">Selecione uma imagem para começar.</p><button id="jump" class="full" hidden>Ver e comparar resultado ↑</button><progress id="progress" max="100" value="0"></progress><div class="row" style="margin-top:10px"><button id="cancel" disabled>Cancelar</button><span class="muted" id="outdim"></span></div><div class="actions" style="margin-top:10px"><button id="savePNG" disabled>Salvar PNG</button><button id="saveJPG" disabled>Salvar JPG</button></div><button id="report" class="full" style="margin-top:8px" disabled>Exportar relatório</button><details style="margin-top:12px"><summary>Relatório de execução</summary><div id="log">Nenhuma execução.</div></details></section></div></div>
+<p class="muted">A foto é tratada no aparelho. Entrada até 35 MP, base até 16 MP e até 8192 px por lado. Modo leve e IA até 6 MP. A saída 2× interpola pixels e ocupa mais memória. Se o navegador fechar, reabra e marque Modo leve antes de escolher a foto.</p>
+<p class="muted"><a href="../v3.4/" target="_blank" rel="noopener">Abrir versão anterior · V3.4</a></p></main>
+<script id="workerSource" type="text/plain">
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)), sm=x=>{x=clamp(x);return x*x*(3-2*x)};
+function box(a,w,h,r){if(r<1)return a.slice();let t=new Float32Array(a.length),o=new Float32Array(a.length),d=2*r+1;for(let y=0;y<h;y++){let k=y*w,s=0;for(let j=-r;j<=r;j++)s+=a[k+clamp(j,0,w-1)];for(let x=0;x<w;x++){t[k+x]=s/d;s+=a[k+clamp(x+r+1,0,w-1)]-a[k+clamp(x-r,0,w-1)]}}for(let x=0;x<w;x++){let s=0;for(let j=-r;j<=r;j++)s+=t[clamp(j,0,h-1)*w+x];for(let y=0;y<h;y++){o[y*w+x]=s/d;s+=t[clamp(y+r+1,0,h-1)*w+x]-t[clamp(y-r,0,h-1)*w+x]}}return o}
+function gauss(a,w,h,r){return box(box(a,w,h,r),w,h,r)}
+function lum(d,i){return (.2126*d[i]+.7152*d[i+1]+.0722*d[i+2])/255}
+function analyze(d){let hist=new Uint32Array(256),n=d.length/4,low=0,high=0;for(let j=0;j<d.length;j+=4){let v=lum(d,j);hist[Math.round(v*255)]++;if(v<.22)low++;if(v>.8)high++}let c=0,med=0;for(let i=0;i<256;i++){c+=hist[i];if(c>=n/2){med=i/255;break}}let profile=low/n>.43&&med<.32?'night':low/n>.23&&high/n>.12?'backlight':'day';return {profile,median:med,shadows:low/n,highlights:high/n}}
+function localBounds(a,w,h,x,y){let lo=1,hi=0;for(let yy=Math.max(0,y-1);yy<=Math.min(h-1,y+1);yy++)for(let xx=Math.max(0,x-1);xx<=Math.min(w-1,x+1);xx++){let v=a[yy*w+xx];lo=Math.min(lo,v);hi=Math.max(hi,v)}return [lo,hi]}
+// Estatísticas comuns à foto inteira. A cor e a curva não variam entre blocos.
+function sceneStats(d) {
+  let R=0,B=0,count=0;
+  for(let j=0;j<d.length;j+=16){
+    const r=d[j]/255,g=d[j+1]/255,b=d[j+2]/255,v=lum(d,j);
+    if(v>.35 && v<.82 && Math.max(r,g,b)-Math.min(r,g,b)<.075){R+=r-v;B+=b-v;count++}
+  }
+  const weight=Math.min(1,count/(d.length/16*.06))/Math.max(count,1);
+  return [clamp(R*weight,-.027,.027),clamp(B*weight,-.027,.027)]
+}
+function processTile(d,w,h,protect,subject,s,profile,fullWidth,cast){
+  const n=w*h, l=new Float32Array(n),[castR,castB]=cast;
+  for(let i=0;i<n;i++)l[i]=lum(d,4*i);
+  const base=gauss(l,w,h,clamp(Math.round(fullWidth*.006),4,24));
+  const p=protect?gauss(protect,w,h,clamp(Math.round(fullWidth*.003),2,14)):null;
+  const subj=subject?gauss(subject,w,h,clamp(Math.round(fullWidth*.005),2,20)):null;
+  const tonal=new Float32Array(n), cb=new Float32Array(n), cr=new Float32Array(n);
+  const night=profile==='night', lift=night?.23:profile==='backlight'?.265:.118;
+  for(let i=0;i<n;i++){
+    let j=i*4,v=l[i],r=d[j]/255,g=d[j+1]/255,b=d[j+2]/255;
+    let local=subj?Math.max(subj[i],subject[i]*.72):0;
+    if(p)p[i]=Math.max(protect[i],p[i]);
+    // Ancorar os pretos e elevar meios-tons escuros com transição contínua.
+    let low=1-sm((base[i]-.16)/.53), mid=4*v*(1-v);
+    let t=v+s.range*lift*mid*low*sm(v/.20)*(1-.48*local);
+    t+=s.range*(night?.058:.13)*(v-.46)*mid;
+    t+=s.light*local*mid*(.10+.16*low)*(1-sm((v-.54)/.35));
+    t-=s.high*.115*sm((v-.64)/.33)*mid;
+    tonal[i]=clamp(t);
+    let span=Math.max(r,g,b)-Math.min(r,g,b),neutral=1-sm((span-.03)/.14);
+    let skin=sm((r-b)/.12)*sm((r-g)/.08)*sm((g-b+.02)/.07)*(1-sm((span-.3)/.3));
+    let wb=s.color*neutral*.40*mid;
+    let vib=1+s.color*.18*sm(span/.14)*(1-sm((span-.30)/.46))*(1-.78*skin)*(1-.50*local)*mid;
+    cr[i]=(r-v-castR*wb)*vib;cb[i]=(b-v-castB*wb)*vib;
+  }
+  const fine=box(tonal,w,h,1),mid=gauss(tonal,w,h,2),wide=gauss(tonal,w,h,5),broad=gauss(tonal,w,h,11);
+  const den=new Float32Array(n),energy=new Float32Array(n);
+  for(let i=0;i<n;i++){
+    let f=tonal[i]-fine[i], m=fine[i]-mid[i];
+    energy[i]=Math.abs(f)+.5*Math.abs(m);
+    den[i]=tonal[i]-f*s.noise*(night?.9:.65)*(1-sm((Math.abs(f)-.005)/.035));
+  }
+  let rl=den.slice();
+  if(s.sharp>0)for(let it=0;it<3;it++){
+    let ratio=gauss(rl,w,h,1);
+    for(let i=0;i<n;i++)ratio[i]=clamp((den[i]+.003)/(ratio[i]+.003),.78,1.28);
+    let correction=gauss(ratio,w,h,1);
+    for(let i=0;i<n;i++)rl[i]=clamp(rl[i]*correction[i]);
+  }
+  const activity=gauss(energy,w,h,2);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const i=y*w+x,j=i*4,v=tonal[i],lock=p?p[i]:0;
+    let f=den[i]-fine[i],m=fine[i]-mid[i],a=mid[i]-wide[i],b=wide[i]-broad[i];
+    let signal=sm((activity[i]-(night?.008:.003))/(night?.026:.014));
+    let texture=sm((Math.abs(m)+Math.abs(a)*.6-.003)/.02);
+    let strong=sm((activity[i]-.055)/.12);
+    let gain=(1-.76*strong)*(1-.78*sm((v-.75)/.24))*sm(v/.14);
+    let dd=s.sharp*(.68*f+.52*clamp(rl[i]-den[i],-.03,.03))*signal
+          +s.texture*(.64*m+.34*a)*Math.max(signal,.68*texture)
+          +s.micro*(.28*a+.27*b)*texture;
+    const [lo,hi]=localBounds(tonal,w,h,x,y);
+    let slack=(.001+.018*(1-s.halo))*signal;
+    let limit=.008+.039*signal;
+    let t=clamp(den[i]+clamp(dd*gain,-limit,limit),lo-slack,hi+slack);
+    t=t*(1-lock)+v*lock;
+    let r=t+cr[i],b2=t+cb[i],g=(t-.2126*r-.0722*b2)/.7152;
+    let min=Math.min(r,g,b2),max=Math.max(r,g,b2),k=Math.min(1,min<0?t/(t-min):1,max>1?(1-t)/(max-t):1);
+    d[j]=255*clamp(t+(r-t)*k);d[j+1]=255*clamp(t+(g-t)*k);d[j+2]=255*clamp(t+(b2-t)*k);d[j+3]=255;
+  }
+  return d;
+}
+function process(d,w,h,protect,subject,s,profile,step=704){
+  let out=new Uint8ClampedArray(d.length),cast=sceneStats(d);
+  const total=Math.ceil(w/step)*Math.ceil(h/step);
+  // Raio máximo de dependência 48 (base) + 22 (microcontraste).
+  const margin=72;
+  let tiles=0;
+  for(let y=0;y<h;y+=step)for(let x=0;x<w;x+=step){
+    const x0=Math.max(0,x-margin),y0=Math.max(0,y-margin),cw=Math.min(w-x,step),ch=Math.min(h-y,step);
+    const tw=Math.min(w,x+cw+margin)-x0,th=Math.min(h,y+ch+margin)-y0;
+    function extract(a,channels){
+      if(!a)return null;
+      let tile=channels===4?new Uint8ClampedArray(tw*th*4):new Float32Array(tw*th);
+      for(let row=0;row<th;row++){
+        let start=((y0+row)*w+x0)*channels;
+        tile.set(a.subarray(start,start+tw*channels),row*tw*channels);
+      }
+      if(channels===1 && a.BYTES_PER_ELEMENT===1)for(let k=0;k<tile.length;k++)tile[k]/=255;
+      return tile;
+    }
+    let block=processTile(extract(d,4),tw,th,extract(protect,1),extract(subject,1),s,profile,w,cast);
+    for(let row=0;row<ch;row++){
+      let start=((y-y0+row)*tw+x-x0)*4;
+      out.set(block.subarray(start,start+cw*4),((y+row)*w+x)*4);
+    }
+    tiles++;
+    postMessage({progress:5+tiles/total*44,stage:'Tratamento local · bloco '+tiles+' de '+total});
+  }
+  return {out,report:{profile,tiles,backend:'CPU · JavaScript',neutralCast:cast,protectedPixels:protect?protect.reduce((a,b)=>a+(b===255),0):0,
+    modules:['Curva tonal com preservação de pretos','Contraste local adaptativo','Textura multiescala','Richardson-Lucy limitada','Proteção de bordas e máscaras manuais']}};
+}
+onmessage=e=>{try{let {pixels,w,h,protect,subject,settings,mode,hasMasks}=e.data;let info=analyze(pixels),profile=mode==='auto'?info.profile:mode;postMessage({progress:10,stage:'Análise fotográfica'});let res=process(pixels,w,h,protect,subject,settings,profile);postMessage({done:true,out:res.out,report:{...res.report,analysis:info}},[res.out.buffer])}catch(err){postMessage({error:String(err)})}};
+</script>
+<script>
+'use strict';const $=id=>document.getElementById(id),clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));const DEFAULTS={light:36,range:52,sharp:68,texture:62,micro:52,color:48,high:44,noise:24,halo:84};const LABELS={light:'Luz seletiva · com pincel',range:'Luz e contraste',sharp:'Nitidez óptica',texture:'Recuperação de texturas',micro:'Microcontraste',color:'Intensidade de cor',high:'Controle de realces',noise:'Redução de ruído',halo:'Supressão de halos'};let source=null,originalSize=null,result=null,previewResult=null,strokes=[],painting=null,activeStroke=null,modeView='before',running=false,cancelled=false,worker=null,rejectWorker=null,session=null,ort=null,ep=null,report=null,loadedModelName='',originalName='',gpuOK=false;const preview=$('preview'),overlay=$('overlay'),ctx=preview.getContext('2d');
+function status(msg,v){$('status').textContent=msg;if(v!==undefined)$('progress').value=v}function log(v){$('log').textContent=JSON.stringify(v,null,2)}function canvas(w,h){let c=document.createElement('canvas');c.width=w;c.height=h;return c}function controls(){ $('controls').innerHTML=Object.entries(DEFAULTS).map(([k,v])=>`<div class="sliderhead"><label for="s_${k}">${LABELS[k]}</label><output id="v_${k}">${v}%</output></div><input type="range" id="s_${k}" min="0" max="100" value="${v}">`).join('');for(let k in DEFAULTS)$('s_'+k).oninput=()=>{$('v_'+k).textContent=$('s_'+k).value+'%';invalidate()}}controls();$('reset').onclick=()=>{controls();invalidate()};function settings(){return Object.fromEntries(Object.keys(DEFAULTS).map(k=>[k,+$('s_'+k).value/100]))}
+function invalidate(){if(running)return;if(result)status('Ajustes alterados. Processe novamente para comparar.',0);$('log').textContent='Nenhuma execução com esses ajustes.';result=null;previewResult=null;report=null;modeView='before';$('outdim').textContent='';$('reviewMasks').checked=false;updateButtons();draw()}
+function updateButtons(){$('jump').hidden=!result||running;$('lightMode').disabled=running||modelBusy||loading;for(let id of ['run','before','paintProtect','paintSubject','paintOff','undo','clear'])$(id).disabled=!source||running||modelBusy||loading;for(let id of ['after','wipe','savePNG','saveJPG','report'])$(id).disabled=!result||running;$('cancel').disabled=!running;$('photo').disabled=running||modelBusy||loading;$('loadModel').disabled=running||modelBusy;$('gpuTest').disabled=running;$('model').disabled=running||modelBusy;$('backend').disabled=running||modelBusy;$('modelFile').disabled=running||modelBusy;$('reviewMasks').disabled=running;$('neuralOn').disabled=running||!session;for(let id of ['mode','scale','reset','brush',...Object.keys(DEFAULTS).map(k=>'s_'+k)])$(id).disabled=running;}
+let zoom=1,focusX=.5,focusY=.5,drag=null;
+function setZoom(value,fx=focusX,fy=focusY){
+  zoom=value;
+  focusX=clamp(fx,.5/zoom,1-.5/zoom);focusY=clamp(fy,.5/zoom,1-.5/zoom);
+  $('stage').classList.toggle('zoomed',zoom>1);
+  for(const b of document.querySelectorAll('[data-zoom]'))b.setAttribute('aria-pressed',+b.dataset.zoom===zoom);
+  draw();
+}
+function draw(){
+  if(!source)return;
+  const w=preview.width,h=preview.height;
+  function show(c){
+    const cw=c.width/zoom,ch=c.height/zoom;
+    ctx.drawImage(c,Math.max(0,focusX*c.width-cw/2),Math.max(0,focusY*c.height-ch/2),cw,ch,0,0,w,h);
+  }
+  ctx.imageSmoothingQuality='high';
+  ctx.clearRect(0,0,w,h);
+  if(result&&modeView==='after')show(result);
+  else show(source);
+  const split=modeView==='wipe'&&!!result;
+  if(split){
+    let x=w*(+$('wipe').value/100);
+    ctx.save();ctx.beginPath();ctx.rect(x,0,w-x,h);ctx.clip();show(result);ctx.restore();
+    ctx.fillStyle='#8ed8ca';ctx.fillRect(x-1,0,2,h);
+  }
+  $('viewState').textContent=(split?'Original à esquerda · Resultado à direita':modeView==='after'&&result?'Resultado':'Original')+(zoom>1?' · '+zoom+'×':'');
+  $('zoomHelp').textContent=painting?'Pinte na foto e toque em Encerrar.':zoom>1?'Arraste a foto para ver outra área.':'Toque em um detalhe da foto para ampliar.';
+  $('after').setAttribute('aria-pressed',modeView==='after');
+  $('before').setAttribute('aria-pressed',modeView==='before');
+  drawOverlay();
+}
+for(const b of document.querySelectorAll('[data-zoom]'))b.onclick=()=>{
+  if(!source||running)return;
+  if(painting)paint(null);
+  setZoom(+b.dataset.zoom)
+};
+preview.onpointerdown=e=>{
+  if(!source||painting||running||!e.isPrimary)return;
+  drag={x:e.clientX,y:e.clientY,fx:focusX,fy:focusY,id:e.pointerId,dist:0};
+  preview.setPointerCapture(e.pointerId)
+};
+preview.onpointermove=e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  const box=preview.getBoundingClientRect(),dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  drag.dist=Math.max(drag.dist,Math.hypot(dx,dy));
+  if(zoom>1)setZoom(zoom,drag.fx-dx/(zoom*box.width),drag.fy-dy/(zoom*box.height))
+};
+preview.onpointerup=e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  if(drag.dist<6&&zoom===1){
+    const b=preview.getBoundingClientRect();
+    setZoom(4,(e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height)
+  }
+  drag=null
+};
+preview.onpointercancel=()=>drag=null;
+function renderStrokes(c,kind,vis=false){let a=c.getContext('2d');a.clearRect(0,0,c.width,c.height);for(let st of strokes){if(kind&&st.kind!==kind)continue;a.strokeStyle=a.fillStyle=vis?(st.kind==='protect'?'rgba(255,129,117,.47)':'rgba(77,210,185,.42)'):'#fff';a.lineCap='round';a.lineJoin='round';a.lineWidth=st.radius*c.width*2;let pts=st.points;if(!pts.length)continue;a.beginPath();a.moveTo(pts[0][0]*c.width,pts[0][1]*c.height);for(let p of pts)a.lineTo(p[0]*c.width,p[1]*c.height);a.stroke();if(pts.length===1){a.beginPath();a.arc(pts[0][0]*c.width,pts[0][1]*c.height,a.lineWidth/2,0,2*Math.PI);a.fill()}}}
+function drawOverlay(){if(!source)return;if(painting)renderStrokes(overlay,null,true);overlay.style.visibility=painting?'visible':'hidden';$('maskInfo').textContent=`${strokes.filter(s=>s.kind==='protect').length} traço(s) de proteção · ${strokes.filter(s=>s.kind==='subject').length} de iluminação. ${strokes.some(s=>s.kind==='protect')?'Revise toda a anatomia antes de usar a IA.':'Sem proteção manual. O pincel Iluminar sujeito ativa a luz seletiva.'}`}
+function paint(kind){if(!source||running)return;painting=kind;modeView='before';if(kind)setZoom(1);$('stage').classList.toggle('paint',!!kind);draw()};$('paintProtect').onclick=()=>paint('protect');$('paintSubject').onclick=()=>paint('subject');$('paintOff').onclick=()=>paint(null);$('undo').onclick=()=>{strokes.pop();invalidate()};$('clear').onclick=()=>{strokes=[];invalidate()};function point(e){let b=overlay.getBoundingClientRect();return [clamp((e.clientX-b.left)/b.width),clamp((e.clientY-b.top)/b.height)]}overlay.onpointerdown=e=>{if(!painting||running)return;e.preventDefault();overlay.setPointerCapture(e.pointerId);activeStroke={kind:painting,radius:+$('brush').value/200,points:[point(e)]};strokes.push(activeStroke);invalidate()};overlay.onpointermove=e=>{if(activeStroke){activeStroke.points.push(point(e));drawOverlay()}};overlay.onpointerup=overlay.onpointercancel=()=>{activeStroke=null;drawOverlay()};$('before').onclick=()=>{paint(null);modeView='before';draw()};$('after').onclick=()=>{paint(null);modeView='after';draw()};$('wipe').oninput=()=>{paint(null);modeView='wipe';draw()};$('mode').onchange=$('scale').onchange=invalidate;
+let loading=false;
+$('jump').onclick=()=>$('viewState').scrollIntoView({block:'start'});
+$('lightMode').onchange=()=>{if($('photo').files.length)$('photo').onchange(true)};
+$('photo').onchange=async(reload)=>{let f=$('photo').files[0];if(!f||running||loading)return;
+loading=true;updateButtons();status('Abrindo fotografia…',0);
+try{let img=await createImageBitmap(f);if(img.width*img.height>35e6){img.close();throw Error('Imagem acima de 35 MP. Reduza antes de abrir.')}originalSize=[img.width,img.height];let limit=$('lightMode').checked?6e6:16e6;let workRatio=Math.min(1,8192/img.width,8192/img.height,Math.sqrt(limit/(img.width*img.height)));
+let candidate=canvas(Math.max(1,Math.floor(img.width*workRatio)),Math.max(1,Math.floor(img.height*workRatio)));let ic=candidate.getContext('2d');ic.fillStyle='#fff';ic.fillRect(0,0,candidate.width,candidate.height);ic.imageSmoothingQuality='high';ic.drawImage(img,0,0,candidate.width,candidate.height);img.close();
+if(reload!==true||!source||originalName!==f.name)strokes=[];
+source=candidate;originalName=f.name;
+$('tools').hidden=false;
+let tooLarge=source.width*source.height>6e6||Math.max(source.width,source.height)>4096;
+$('scale').options[1].disabled=tooLarge;
+if(tooLarge)$('scale').value='1';
+$('scale').options[1].textContent=tooLarge?'2× · use modo leve':'2× · interpolação';
+$('scale').options[0].textContent=workRatio<1?'1× · base reduzida':'1× · original';painting=null;$('stage').classList.remove('paint');let ratio=Math.min(1,1152/source.width,1536/source.height);preview.width=overlay.width=Math.max(1,Math.round(source.width*ratio));preview.height=overlay.height=Math.max(1,Math.round(source.height*ratio));$('stage').style.display='block';$('empty').style.display='none';$('dim').textContent=`${source.width} × ${source.height}`+(workRatio<1?' · base reduzida':' · original');let sample=canvas(100,100),sc=sample.getContext('2d');sc.drawImage(source,0,0,100,100);let a=sc.getImageData(0,0,100,100).data,vals=[],lo=0,hi=0;for(let i=0;i<a.length;i+=4){let v=(.2126*a[i]+.7152*a[i+1]+.0722*a[i+2])/255;vals.push(v);lo+=v<.22;hi+=v>.8}vals.sort((a,b)=>a-b);let profile=lo/10000>.43&&vals[5000]<.32?'Noturna':lo/10000>.23&&hi/10000>.12?'Contraluz / mista':'Diurna';$('diagnosis').textContent=`Diagnóstico inicial: ${profile} · ${(lo/100).toFixed(1)}% de sombras. Ilumine os sujeitos com o pincel se necessário.`;invalidate();setZoom(1);$('wipe').value=50;
+status(workRatio<1?'Entrada '+originalSize.join(' × ')+'. Base de trabalho '+source.width+' × '+source.height+'.':'Resolução original preservada. Pronto para processar.',0)
+}catch(e){source=null;result=null;report=null;strokes=[];$('photo').value='';$('tools').hidden=true;$('stage').style.display='none';$('empty').style.display='block';$('viewState').textContent='';$('dim').textContent='Nenhuma imagem';$('diagnosis').textContent='Erro: '+e.message;status('Erro: '+e.message,0)}
+finally{loading=false;updateButtons()}};
+async function testGPU(){let state=$('gpuState'),detail=$('gpuDetail');state.textContent='Testando…';gpuOK=false;try{if(!isSecureContext)throw Error('Contexto não seguro. Abra por HTTPS.');if(!navigator.gpu)throw Error('WebGPU indisponível no navegador.');let adapter=await navigator.gpu.requestAdapter();if(!adapter)throw Error('Nenhum adaptador WebGPU disponível.');let device=await adapter.requestDevice(),n=4096,buf=device.createBuffer({size:n*4,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_SRC}),read=device.createBuffer({size:n*4,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ});let shader=device.createShaderModule({code:'@group(0) @binding(0) var<storage,read_write> a: array<u32>; @compute @workgroup_size(64) fn main(@builtin(global_invocation_id) id:vec3<u32>){a[id.x]=id.x*3u+7u;}'});let pipeline=await device.createComputePipelineAsync({layout:'auto',compute:{module:shader,entryPoint:'main'}}),bind=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer:buf}}]});let enc=device.createCommandEncoder(),pass=enc.beginComputePass();pass.setPipeline(pipeline);pass.setBindGroup(0,bind);pass.dispatchWorkgroups(n/64);pass.end();enc.copyBufferToBuffer(buf,0,read,0,n*4);let start=performance.now();device.queue.submit([enc.finish()]);await read.mapAsync(GPUMapMode.READ);let a=new Uint32Array(read.getMappedRange()),valid=a.every((v,i)=>v===i*3+7);read.unmap();buf.destroy();read.destroy();device.destroy();if(!valid)throw Error('Falha de validação da operação GPU.');gpuOK=true;state.textContent='WebGPU aprovado';detail.textContent=`Cálculo de teste conferido (${(performance.now()-start).toFixed(1)} ms, incluindo leitura). Adaptador: ${adapter.info?.description||adapter.info?.device||'não informado'}. O adaptador pode usar software; isso não comprova aceleração física nem compatibilidade com todos os modelos.`;return true}catch(e){state.textContent='CPU disponível';detail.textContent=e.message+' O tratamento convencional continua disponível.';return false}}$('gpuTest').onclick=testGPU;
+const MODEL_URL='https://huggingface.co/opencv/deblurring_nafnet/resolve/main/deblurring_nafnet_2025may.onnx';const CDN='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/';function neuralMsg(msg){$('neuralState').textContent=msg}let modelBusy=false;async function getBytes(){if($('model').value==='local'){let f=$('modelFile').files[0];if(!f)throw Error('Selecione um ONNX.');loadedModelName=f.name;return new Uint8Array(await f.arrayBuffer())}loadedModelName='NAFNet OpenCV';let cache=null;try{cache=await caches.open('pre-mobile-models-v1')}catch{}let res=cache?await cache.match(MODEL_URL):null;if(!res){neuralMsg('Baixando aproximadamente 92 MB…');res=await fetch(MODEL_URL,{mode:'cors',credentials:'omit'});if(!res.ok)throw Error('Download HTTP '+res.status);if(cache){let copy=res.clone();cache.put(MODEL_URL,copy).catch(()=>{})}}else neuralMsg('Modelo recuperado do cache.');return new Uint8Array(await res.arrayBuffer())}
+async function loadModel(){if(modelBusy||running)return;modelBusy=true;updateButtons();try{if(session){await session.release();session=null} $('neuralOn').checked=false;$('neuralOn').disabled=true;neuralMsg('Carregando runtime ONNX…');ort=await import(CDN+'ort.webgpu.bundle.min.mjs');ort.env.wasm.wasmPaths=CDN;ort.env.wasm.numThreads=1;let bytes=await getBytes();let prefer=$('model').value==='local'&&$('backend').value==='auto'&&await testGPU();let choices=prefer?['webgpu','wasm']:['wasm'];let errors=[];for(let provider of choices){let sess=null;try{neuralMsg('Testando inferência '+provider+'…');sess=await ort.InferenceSession.create(bytes,{executionProviders:[provider],graphOptimizationLevel:'all'});if(sess.inputNames.length!==1||sess.outputNames.length!==1)throw Error('Modelo requer entrada/saída única.');let probe=new Float32Array(3*512*512);for(let c=0;c<3;c++)for(let y=0;y<512;y++)for(let x=0;x<512;x++)probe[c*512*512+y*512+x]=.25+.35*x/511+.06*c+.04*Math.sin(y/18);let inTensor=new ort.Tensor('float32',probe,[1,3,512,512]);let out=await sess.run({[sess.inputNames[0]]:inTensor});let t=out[sess.outputNames[0]],a=t.data;if(t.dims.join(',')!=='1,3,512,512'||a.length!==3*512*512||!a.every(Number.isFinite))throw Error('Saída incompatível com RGB 1×.');let meanError=0;for(let i=0;i<a.length;i++)meanError+=Math.abs(a[i]-probe[i]);if(meanError/a.length>.15)throw Error('Teste sintético: desvio excessivo de luminância/cor.');t.dispose?.();inTensor.dispose?.();session=sess;ep=provider;neuralMsg('Modelo testado: '+loadedModelName+' · '+provider.toUpperCase()+' · inferência RGB 512×512 concluída.');$('neuralOn').disabled=false;return}catch(e){errors.push(provider+': '+e.message);if(sess)await sess.release()}}throw Error(errors.join(' | '))}catch(e){neuralMsg('Não foi possível iniciar: '+e.message+' | Use o modo convencional.');session=null}finally{modelBusy=false;updateButtons()}}
+$('loadModel').onclick=loadModel;$('model').onchange=async()=>{$('localBlock').hidden=$('model').value!=='local';$('neuralOn').checked=false;$('neuralOn').disabled=true;if(session){await session.release();session=null}neuralMsg('Carregue o modelo selecionado.');invalidate()};$('backend').onchange=async()=>{$('neuralOn').checked=false;if(session){await session.release();session=null}updateButtons();neuralMsg('Recarregue o modelo para trocar o backend.')};$('modelFile').onchange=async()=>{$('neuralOn').checked=false;if(session){await session.release();session=null}updateButtons();neuralMsg('Carregue o arquivo selecionado.')};
+function mask(w,h,kind){if(!strokes.some(st=>st.kind===kind))return null;let c=canvas(w,h);renderStrokes(c,kind);let d=c.getContext('2d').getImageData(0,0,w,h).data,m=new Uint8Array(w*h);for(let i=0;i<m.length;i++)m[i]=d[i*4+3];c.width=c.height=1;return m}
+function neuralProtect(w,h){let c=canvas(w,h);let a=c.getContext('2d');renderStrokes(c,'protect');let pad=Math.max(3,Math.round(w*.008)),out=canvas(w,h),o=out.getContext('2d');for(let dx of [-pad,0,pad])for(let dy of [-pad,0,pad])o.drawImage(c,dx,dy);let d=o.getImageData(0,0,w,h).data,m=new Uint8Array(w*h);for(let i=0;i<m.length;i++)m[i]=d[i*4+3];c.width=c.height=1;return m}
+function classical(pixels,w,h,p,s,hasMasks){return new Promise((resolve,reject)=>{let url=URL.createObjectURL(new Blob([$('workerSource').textContent],{type:'text/javascript'}));worker=new Worker(url);URL.revokeObjectURL(url);rejectWorker=reject;worker.onmessage=e=>{let m=e.data;if(m.error){worker.terminate();worker=null;rejectWorker=null;reject(Error(m.error))}else if(m.done){worker.terminate();worker=null;rejectWorker=null;resolve(m)}else status(m.stage,m.progress)};worker.onerror=e=>{worker.terminate();worker=null;rejectWorker=null;reject(Error(e.message||'Erro no processamento local.'))};worker.postMessage({pixels,w,h,protect:p,subject:s,settings:settings(),mode:$('mode').value,hasMasks},[pixels.buffer,p?.buffer,s?.buffer].filter(Boolean))})}
+function y8(a,j){return (.2126*a[j]+.7152*a[j+1]+.0722*a[j+2])/255}function yieldUI(){return new Promise(r=>setTimeout(r,0))}
+async function neural(data,w,h,p){let N=512,step=384,margin=64,plane=N*N,out=data.slice(),count=0,total=Math.ceil(w/step)*Math.ceil(h/step),edges0=0,edges1=0,flat0=0,flat1=0,changes=0;let blocked=0;for(let yy=0;yy<h;yy+=step)for(let xx=0;xx<w;xx+=step){if(cancelled)throw Error('Cancelado');let inp=new Float32Array(plane*3);for(let y=0;y<N;y++)for(let x=0;x<N;x++){let j=(clamp(yy+y-margin,0,h-1)*w+clamp(xx+x-margin,0,w-1))*4,i=y*N+x;inp[i]=data[j]/255;inp[i+plane]=data[j+1]/255;inp[i+2*plane]=data[j+2]/255}let t=new ort.Tensor('float32',inp,[1,3,N,N]),rr=await session.run({[session.inputNames[0]]:t}),q=rr[session.outputNames[0]],a=q.data;if(q.dims.join(',')!=='1,3,512,512'||!a.every(Number.isFinite))throw Error('Resultado neural incompatível.');for(let y=0;y<Math.min(step,h-yy);y++)for(let x=0;x<Math.min(step,w-xx);x++){let pos=(yy+y)*w+xx+x,j=pos*4,i=(y+margin)*N+x+margin;if(p[pos]>.001){blocked++;continue}let v=y8(data,j),pred=.2126*a[i]+.7152*a[i+plane]+.0722*a[i+2*plane];let local=0;for(let [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]]){let jj=(clamp(yy+y+dy,0,h-1)*w+clamp(xx+x+dx,0,w-1))*4;local+=y8(data,jj)/4}let f=v-local,gate=clamp(Math.abs(f)/.025),delta=clamp(pred-v,-.025,.025)*.35*gate*(1-clamp((v-.72)/.28));for(let c=0;c<3;c++)out[j+c]=clamp(data[j+c]+255*delta,0,255);let newf=y8(out,j)-local;if(Math.abs(f)>.012){edges0+=Math.abs(f);edges1+=Math.abs(newf)}else{flat0+=Math.abs(f);flat1+=Math.abs(newf)}changes+=Math.abs(delta)}q.dispose?.();t.dispose?.();count++;status(`Recuperação neural: bloco ${count}/${total} (${ep})`,50+count/total*38);await yieldUI()}let er=edges1/Math.max(edges0,1e-9),nr=flat1/Math.max(flat0,1e-9),accepted=er>=1.001&&er<=1.18&&nr<=1.08;return {out:accepted?out:data,report:{model:loadedModelName,backend:ep,tiles:count,accepted,edgeRatio:er,noiseRatio:nr,protectedSkipped:blocked,meanResidual:changes/(w*h)}}}
+$('run').onclick=async()=>{if(!source||running||loading||modelBusy)return;let neuralRequested=$('neuralOn').checked;if(neuralRequested&&(!session||!$('reviewMasks').checked||!strokes.some(s=>s.kind==='protect'))){status('Para usar a IA, carregue o modelo e revise as máscaras anatômicas.');return}let scale=+$('scale').value,w=source.width,h=source.height;if(w*h*scale*scale>24e6){status('Saída acima de 24 MP: selecione resolução original ou reduza a foto.');return}if(neuralRequested&&w*h>6e6){status('Ative o Modo leve abaixo de Selecionar fotografia para usar IA até 6 MP. Revise as máscaras novamente.');return}paint(null);running=true;cancelled=false;result=null;report=null;updateButtons();status('Preparando processamento local…',1);let start=performance.now();try{let p=mask(w,h,'protect'),s=mask(w,h,'subject'),pixels=source.getContext('2d').getImageData(0,0,w,h).data;let res=await classical(pixels,w,h,p,s,strokes.some(s=>s.kind==='protect'));if(cancelled)throw Error('Cancelado');let data=res.out,neuralReport={status:'desativado'};if(neuralRequested){try{let nr=await neural(data,w,h,neuralProtect(w,h));data=nr.out;neuralReport=nr.report}catch(e){if(cancelled)throw e;neuralReport={status:'falhou; resultado clássico mantido',error:e.message}}}if(cancelled)throw Error('Cancelado');status('Exportando resolução final…',94);let c=canvas(w,h);c.getContext('2d').putImageData(new ImageData(data,w,h),0,0);result=scale===1?c:canvas(w*scale,h*scale);let oc=result.getContext('2d');oc.imageSmoothingEnabled=true;oc.imageSmoothingQuality='high';if(scale!==1)oc.drawImage(c,0,0,result.width,result.height);report={version:'3.5 Mobile',source:originalName,input:originalSize,workingSize:[w,h],output:[result.width,result.height],settings:settings(),...res.report,neural:neuralReport,scaleMethod:scale===1?(w===originalSize[0]&&h===originalSize[1]?'nativa':'base reduzida'):'Canvas high-quality interpolation',elapsedMs:Math.round(performance.now()-start),limitations:'Porta parcial JS da V3.3; PSF aproximada e correção cromática RGB, não CIELAB; máscaras manuais; validador de proxies; sem síntese facial dedicada; modelo neural opcional e experimental.'};modeView='after';$('wipe').value=50;$('outdim').textContent=`${result.width} × ${result.height} · ${(result.width*result.height/1e6).toFixed(2)} MP`;log(report);draw();status(neuralRequested&&neuralReport.status?'Concluído no modo convencional (IA falhou).':neuralRequested&&!neuralReport.accepted?'Concluído · candidato neural rejeitado pelo validador.':'Processamento concluído · CPU em blocos'+(neuralRequested&&neuralReport.accepted?' + IA '+ep.toUpperCase():'')+'.',100)}catch(e){status(e.message==='Cancelado'?'Processamento cancelado.':'Erro: '+e.message,0);result=null;report=null}finally{running=false;updateButtons()}};$('cancel').onclick=()=>{cancelled=true;status('Cancelando…');if(worker){worker.terminate();worker=null;if(rejectWorker)rejectWorker(Error('Cancelado'));rejectWorker=null}};
+function download(blob,name){let url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)}function save(type){if(!result)return;result.toBlob(b=>{if(b)download(b,'PRE_Mobile_'+originalName.replace(/\.[^.]+$/,'')+(type==='image/png'?'.png':'.jpg'));else status('Falha ao exportar imagem.')},type,.97)}$('savePNG').onclick=()=>save('image/png');$('saveJPG').onclick=()=>save('image/jpeg');$('report').onclick=()=>{if(report)download(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}),'PRE_Mobile_relatorio.json')};updateButtons();
+</script></body></html>
